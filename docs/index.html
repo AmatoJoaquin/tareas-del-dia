@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tareas del día</title>
+  <meta name="description" content="Tareas laborales personales">
+  <meta name="theme-color" content="#1f5f8b" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tareas">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__in">
+      <h1>Tareas del día</h1>
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost" id="btn-refresh">Actualizar</button>
+        <button type="button" class="btn btn--ghost" id="btn-settings">Ajustes</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="offline-banner" class="banner" role="status" hidden>
+    Sin conexión. Mostrando la última lista cargada (solo lectura). No se pueden crear, editar ni completar tareas hasta recuperar la conexión.
+  </div>
+
+  <main class="wrap">
+    <form id="add-form" class="card" novalidate>
+      <fieldset id="add-fieldset" class="plain">
+        <legend class="sr-only">Nueva tarea</legend>
+        <div class="add-row">
+          <div class="field add-row__title">
+            <label for="add-titulo" class="sr-only">Título</label>
+            <input id="add-titulo" type="text" maxlength="200" placeholder="Nueva tarea…" autocomplete="off" aria-describedby="add-titulo-err">
+            <p class="field__err" id="add-titulo-err" role="alert"></p>
+          </div>
+          <div class="field add-row__date">
+            <label for="add-fecha" class="sr-only">Vencimiento</label>
+            <input id="add-fecha" type="date" aria-describedby="add-fecha-err">
+            <p class="field__err" id="add-fecha-err" role="alert"></p>
+          </div>
+          <button type="submit" class="btn btn--primary add-row__btn" id="add-submit">Agregar</button>
+        </div>
+        <details class="more">
+          <summary>Más opciones</summary>
+          <div class="more__grid">
+            <div class="field more__full">
+              <label for="add-detalle">Detalle</label>
+              <textarea id="add-detalle" rows="3" maxlength="2000"></textarea>
+              <p class="field__err" id="add-detalle-err" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="add-prioridad">Prioridad</label>
+              <select id="add-prioridad">
+                <option value="baja">Baja</option>
+                <option value="media" selected>Media</option>
+                <option value="alta">Alta</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="add-estado">Estado</label>
+              <select id="add-estado">
+                <option value="pendiente" selected>Pendiente</option>
+                <option value="en_curso">En curso</option>
+                <option value="completada">Completada</option>
+              </select>
+            </div>
+            <div class="field more__full">
+              <label for="add-categoria">Categoría</label>
+              <input id="add-categoria" type="text" maxlength="50" list="categorias" autocomplete="off">
+              <p class="field__err" id="add-categoria-err" role="alert"></p>
+            </div>
+          </div>
+        </details>
+      </fieldset>
+      <datalist id="categorias"></datalist>
+    </form>
+
+    <section class="summary" aria-label="Resumen" id="summary"></section>
+
+    <div class="tabs" role="group" aria-label="Vista" id="tabs">
+      <button type="button" class="tab" data-view="hoy">Hoy</button>
+      <button type="button" class="tab" data-view="pendientes">Pendientes</button>
+      <button type="button" class="tab" data-view="completadas">Completadas</button>
+      <button type="button" class="tab" data-view="todas">Todas</button>
+    </div>
+
+    <div class="filters">
+      <div class="field">
+        <label for="f-estado">Estado</label>
+        <select id="f-estado">
+          <option value="">Todos</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="en_curso">En curso</option>
+          <option value="completada">Completada</option>
+          <option value="vencida">Vencidas</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-prioridad">Prioridad</label>
+        <select id="f-prioridad">
+          <option value="">Todas</option>
+          <option value="alta">Alta</option>
+          <option value="media">Media</option>
+          <option value="baja">Baja</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-categoria">Categoría</label>
+        <select id="f-categoria"><option value="">Todas</option></select>
+      </div>
+      <div class="field">
+        <label for="f-orden">Ordenar por</label>
+        <select id="f-orden">
+          <option value="vencimiento">Vencimiento</option>
+          <option value="prioridad">Prioridad</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="list-status" class="empty" hidden></div>
+    <ul id="list" class="list" aria-live="off"></ul>
+  </main>
+
+  <dialog id="dlg-connect" aria-labelledby="dlg-connect-title">
+    <form id="connect-form" novalidate>
+      <h2 id="dlg-connect-title">Conectar</h2>
+      <p class="hint">Ingresá la URL del Web App de Apps Script y la clave de acceso generada por <code>setup()</code>. La clave se guarda solo en este dispositivo.</p>
+      <div class="field">
+        <label for="c-url">URL del Web App</label>
+        <input id="c-url" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        <p class="field__err" id="c-url-err" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="c-key">Clave de acceso</label>
+        <input id="c-key" type="password" autocomplete="off">
+        <p class="field__err" id="c-key-err" role="alert"></p>
+      </div>
+      <p class="field__err" id="c-err" role="alert"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn--danger-ghost" id="c-disconnect" hidden>Desconectar</button>
+        <button type="button" class="btn" id="c-cancel" hidden>Cerrar</button>
+        <button type="submit" class="btn btn--primary" id="c-submit">Probar y guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-edit" aria-labelledby="dlg-edit-title">
+    <form id="edit-form" novalidate>
+      <h2 id="dlg-edit-title">Editar tarea</h2>
+      <div class="field">
+        <label for="e-titulo">Título</label>
+        <input id="e-titulo" type="text" maxlength="200" autocomplete="off">
+        <p class="field__err" id="e-titulo-err" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="e-detalle">Detalle</label>
+        <textarea id="e-detalle" rows="3" maxlength="2000"></textarea>
+        <p class="field__err" id="e-detalle-err" role="alert"></p>
+      </div>
+      <div class="more__grid">
+        <div class="field">
+          <label for="e-fecha">Vencimiento</label>
+          <input id="e-fecha" type="date">
+          <p class="field__err" id="e-fecha-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="e-prioridad">Prioridad</label>
+          <select id="e-prioridad">
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="e-estado">Estado</label>
+          <select id="e-estado">
+            <option value="pendiente">Pendiente</option>
+            <option value="en_curso">En curso</option>
+            <option value="completada">Completada</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="e-categoria">Categoría</label>
+          <input id="e-categoria" type="text" maxlength="50" list="categorias" autocomplete="off">
+          <p class="field__err" id="e-categoria-err" role="alert"></p>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="e-cancel">Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="e-submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-delete" aria-labelledby="dlg-delete-msg">
+    <form method="dialog" id="delete-form">
+      <p id="dlg-delete-msg" class="dlg-msg"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="d-cancel">Cancelar</button>
+        <button type="submit" class="btn btn--danger" id="d-submit">Eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript><p class="wrap">Esta aplicación necesita JavaScript.</p></noscript>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

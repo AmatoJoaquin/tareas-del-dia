@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Sin conexión - Tareas del día</title>
+  <style>
+    :root { --bg:#f4f5f7; --text:#1c2128; --muted:#5a6572; --accent:#1f5f8b; --on:#fff; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#14181d; --text:#e6e9ed; --muted:#9aa5b1; --accent:#6aa9d6; --on:#0f1a24; } }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; text-align:center; }
+    main { max-width:420px; }
+    h1 { font-size:1.3rem; margin:0 0 12px; }
+    p { color:var(--muted); margin:0 0 24px; }
+    button { font:inherit; min-height:44px; padding:0 24px; border:0; border-radius:10px; background:var(--accent); color:var(--on); font-weight:600; cursor:pointer; }
+    button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sin conexión</h1>
+    <p>No hay conexión a internet. Para usar Tareas del día hace falta conexión: volvé a intentar cuando se recupere.</p>
+    <button type="button" onclick="location.reload()">Reintentar</button>
+  </main>
+</body>
+</html>
